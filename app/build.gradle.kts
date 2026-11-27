@@ -30,6 +30,17 @@ android {
             )
         }
     }
+
+    val apiDimension = "api_dimension"
+    flavorDimensions += apiDimension
+    productFlavors {
+        create("mockApi") {
+            dimension = apiDimension
+        }
+        create("prodApi") {
+            dimension = apiDimension
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
