@@ -2,6 +2,77 @@
 
 An Android application built with Kotlin and Jetpack Compose.
 
+## Requirements
+
+Here i'm summarizing what is required to do and making some assumptions regarding the parts of the
+description that are unclear.
+
+1. Both backend API seems unavailable rn (error 404), so mocks are preferred way to test the
+   solution. Mock-prod switch is to be implemented as Gradle build variant since this leaves the app
+   clean while leaving testing/adaprtation flexibility in place.
+
+2. The **numbers** endpoint supplies metadata required to position value from **inputs** properly.
+   Index of **numbers** directly matches to indes of **inputs**. Since there is no 'position number'
+   metadata, I assume we are talking just about array index.
+
+3. Whole data processing works like this:
+    - We receive data from both **numbers** and **inputs** endpoints separately and cache their
+      values in memory with subsequent numbering (since there is no order number in data
+      structures).
+
+    - **number** value parsed like this:
+        - Bits #0 and #1 in **Number** value represent Section 1-4
+        - Bit #7 represents "show/hide result" flag (the doc clearly specifies possible values range
+          as 0..255, so we are talking about 8-bit binary number). Receiving number > 255 will
+          trigger instant error message (assuming it is extraordinary error backend reply). This
+          error will not cancel API streaming.
+        - Bits #2-#6 represent the value. Since bits amount is less than 6 pre-defined "items", I
+          tend to treat them as decimal value that may be 0..31. What should happen if we got value
+          more than 6 is unclear, I lean towards skipping this item in the respective Section and
+          show error message. Should be fine for occasional errors like this.
+        - If the whole number value is NULL, we will not add it to the table and just show error
+          message. This may work if the case is exceptional. If it may happen often, another
+          error-handling is to be discussed
+
+    - **input** value parsed like this:
+        - We take last 2 digits from its uint16 representation. If the number consist of >2 digits,
+          we just take last 2; if there is <=2 digits - it will be padded with '0' (02).
+        - if there is NULL instead of value, we will show "ERR" in the respective item field when
+          the result is to be shown. If it is not intended to be shown - we ignore the NULL and show
+          nothing.
+    - Every API request will add their "input" values with "item" associated to the existing
+      section, or create the new section if it was not populated yet. A row is shown as soon as its
+      number arrives. If it needs a result and the input hasn't arrived, its input remains empty. If
+      the inputs stream ends first with no data matching the row, it shows "ERR". This is not
+      documented, so I'm making assumption here.
+    - After every request completed, we will instantly place another one until backend returns ampty
+      lists for both endpoints.
+    - Pulling screen down (pull-to-refresh) will cancel the current session and start another one,
+      so old table will be pre-emptied.
+
+4. Backend API errors are to handled in the following manner:
+    - every API call should have "catch" blocks in case of HTTP errors.
+    - Timeout is also to be added to API calls (5 sec should be enough). If the api is
+      non-responsive, it will retry 3 times and show the error if all retries unsuccessful.
+    - every value in both endpoints is NULLable be default. We treat NULL here as part of API logic,
+      not like general API error.
+
+5. UI and architecture:
+    - The app is about to be implemented using Clean Architecture approach, buit i'm going to skip
+      layers that have no separate logic and just forwarding the call further (for example, this
+      happens often with UseCases when the domain logic is non-existing). In such a cases I will,
+      for example, connect ViewModel with Repository interface directly. It may require introducing
+      UseCase later, but we are not over-engineering too much here.
+    - I will use MVI pattern for presentation layer, because it is sort of standard for Compose
+      nowadays and helps with data flows debugging and overall integration with declarative and
+      action driven style.
+    - The data is to be sorted before showing to the user: sections are sorted by value, and rows by
+      item and result.
+   - Error messages are to be shown in the separate error log section of the UI. I hae chosen log
+     view instead of normal snackbar messages because it is unclear how many of them may arrive.
+     Snackbar messages would overlap each other, and they also limited in readable amount of
+     characters.
+
 ## Features & Stack
 
 - **UI Framework**: Jetpack Compose (BOM `2024.10.01`) with Material 3 Theme
@@ -28,7 +99,10 @@ An Android application built with Kotlin and Jetpack Compose.
 
 ## AI usage
 
-Project documentation generated by AI and fine-tuned by the user.
+Project documentation is *partially* generated by AI and fine-tuned by the user.
+
+"Requirements" section were created **manually** after task reading and then checked with AI against
+original doc to fill up possible gaps/blindspots.
 
 Other AI uses are, as follows:
 

@@ -11,6 +11,9 @@ When using AI for development on this project, document its usage concisely:
 **Mandatory Rule**: After every prompt that generates or modifies code, immediately append or update
 an entry in the **"AI usage"** section located at the very bottom of `README.md`.
 
+**Mandatory rule**: AI is not allowed to edit this file. **Mandatory rule**: never
+improve/fix/implement anything that was not explicitly asked by the user.
+
 ---
 
 ## Project Completion & Quality Standards
