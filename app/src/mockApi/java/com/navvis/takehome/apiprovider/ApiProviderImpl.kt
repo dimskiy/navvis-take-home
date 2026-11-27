@@ -2,6 +2,7 @@ package com.navvis.takehome.apiprovider
 
 import com.navvis.takehome.repository.ApiProvider
 import kotlinx.coroutines.delay
+import javax.inject.Inject
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
@@ -15,7 +16,7 @@ import kotlin.time.Duration.Companion.seconds
  * will trigger unconditional error to test UI error handling
  */
 @OptIn(ExperimentalAtomicApi::class)
-class ApiProviderImpl : ApiProvider {
+class ApiProviderImpl @Inject constructor() : ApiProvider {
 
     private val numbers = listOf(
         listOf(4, 150, 12, 21, 136, 16),
@@ -33,25 +34,25 @@ class ApiProviderImpl : ApiProvider {
     private val simulatedBaseDelay = 500.milliseconds
 
 
-    override suspend fun getNumbers(): Result<List<Int?>> {
+    override suspend fun getNumbers(): List<Int?> {
         val dataSetNum = numbersSetCounter.fetchAndIncrement()
 
         return if (dataSetNum <= numbers.size) {
             delay((simulatedBaseDelay.inWholeMilliseconds * dataSetNum).milliseconds)
-            Result.success(numbers[dataSetNum])
+            numbers[dataSetNum]
         } else {
-            Result.failure(Exception("No more numbers in mocks provider"))
+            throw Exception("No more numbers in mocks provider")
         }
     }
 
-    override suspend fun getInputs(): Result<List<Int?>> {
+    override suspend fun getInputs(): List<Int?> {
         val dataSetNum = inputsSetCounter.fetchAndIncrement()
 
         return if (dataSetNum <= inputs.size) {
             delay((simulatedBaseDelay.inWholeMilliseconds * 0.7 * dataSetNum).milliseconds)
-            Result.success(inputs[dataSetNum])
+            inputs[dataSetNum]
         } else {
-            Result.failure(Exception("No more inputs in mocks provider"))
+            throw Exception("No more inputs in mocks provider")
         }
     }
 }
