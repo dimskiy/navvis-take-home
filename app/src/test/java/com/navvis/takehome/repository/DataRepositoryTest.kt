@@ -1,5 +1,6 @@
 package com.navvis.takehome.repository
 
+import com.navvis.takehome.domain.model.StreamingModel
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.delay

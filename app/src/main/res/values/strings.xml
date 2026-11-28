@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="list_section_name">SECTION %1$d</string>
+    <string name="list_section_item_name">Item %1$d</string>
+    <string name="list_section_item_value">result=%1$02d</string>
+    <string name="list_section_item_value_err">result=ERR</string>
+    <string name="list_state_loading_text">Loading stream…</string>
+    <string name="list_state_error_text">Something went wrong:\n%1$s</string>
+    <string name="list_state_empty_text">No data yet, pull to refresh</string>
+</resources>

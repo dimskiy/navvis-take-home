@@ -1,4 +1,4 @@
-package com.navvis.takehome.repository
+package com.navvis.takehome.domain.model
 
 sealed class StreamingModel {
     data class Numbers(val numbers: List<Int?>) : StreamingModel()
