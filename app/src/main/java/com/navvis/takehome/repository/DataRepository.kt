@@ -1,15 +1,15 @@
 package com.navvis.takehome.repository
 
-import com.navvis.takehome.domain.DataReading
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import java.util.Stack
+import timber.log.Timber
 import javax.inject.Inject
-import kotlin.collections.forEach
-import kotlin.contracts.Returns
-import kotlin.coroutines.suspendCoroutine
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -26,36 +26,45 @@ class DataRepository @Inject constructor(
     private val apiProvider: ApiProvider
 ) {
 
-    fun observeData(): Flow<StreamingModel> = flow {
-        var numbersDone = false
-        var inputsDone = false
+    fun observeData(): Flow<StreamingModel> = channelFlow {
+        Timber.d(">>>\n>>> Starting stream of numbers and inputs...")
+        receiveStream(
+            { fetchApi { apiProvider.getNumbers() } },
+            { StreamingModel.Numbers(it) }
+        )
 
-        while (true) {
-            if (!numbersDone) {
-                val numbersPack = fetchApi { apiProvider.getNumbers() }
-                if (numbersPack.isFailure) {
-                    throw Exception(numbersPack.exceptionOrNull())
-                } else if (numbersPack.getOrNull()?.isEmpty() == true) {
-                    numbersDone = true
+        receiveStream(
+            { fetchApi { apiProvider.getInputs() } },
+            { StreamingModel.Inputs(it) }
+        )
+
+        awaitClose {
+            Timber.d("<<<\n<<< Stream completed")
+        }
+    }
+
+    private fun <T : StreamingModel> ProducerScope<T>.receiveStream(
+        getStreamPack: suspend () -> Result<List<Int?>>,
+        streamModelMapper: (List<Int?>) -> T
+    ) {
+        var streamAvailable = true
+
+        launch {
+            while (streamAvailable) {
+                val pack = getStreamPack()
+
+                if (pack.isFailure) {
+                    Timber.e(":: stream pack error (${pack.exceptionOrNull()?.message})")
+                    throw Exception(pack.exceptionOrNull())
+                } else if (pack.getOrNull()?.isEmpty() == true) {
+                    streamAvailable = false
                 }
-                numbersPack.getOrNull()?.let {
-                    emit(StreamingModel.Numbers(it))
+                pack.getOrNull()?.let {
+                    val streamModel = streamModelMapper(it)
+                    send(streamModel)
+                    Timber.d(":: stream model sent ($streamModel)")
                 }
             }
-
-            if (!inputsDone) {
-                val inputsPack = fetchApi { apiProvider.getInputs() }
-                if (inputsPack.isFailure) {
-                    throw Exception(inputsPack.exceptionOrNull())
-                } else if (inputsPack.getOrNull()?.isEmpty() == true) {
-                    inputsDone = true
-                }
-                inputsPack.getOrNull()?.let {
-                    emit(StreamingModel.Inputs(it))
-                }
-            }
-
-            if (numbersDone && inputsDone) break
         }
     }
 
