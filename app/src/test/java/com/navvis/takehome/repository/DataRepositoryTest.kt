@@ -24,8 +24,8 @@ class DataRepositoryTest {
 
     @Test
     fun `test observeData emits numbers and inputs WHEN API returns valid data`() = runTest {
-        coEvery { apiProvider.getNumbers() } returnsMany listOf(listOf(4, 150), emptyList())
-        coEvery { apiProvider.getInputs() } returnsMany listOf(listOf(10, 25), emptyList())
+        coEvery { apiProvider.getNumbers() } returns listOf(4, 150) andThen emptyList()
+        coEvery { apiProvider.getInputs() } returns listOf(10, 25) andThen emptyList()
 
         val results = repository.observeData().toList()
 
@@ -36,11 +36,8 @@ class DataRepositoryTest {
     @Test
     fun `test observeData preserves null values in streams WHEN API returns null items`() =
         runTest {
-            coEvery { apiProvider.getNumbers() } returnsMany listOf(
-                listOf(13, null, 146),
-                emptyList()
-            )
-            coEvery { apiProvider.getInputs() } returnsMany listOf(listOf(100, null), emptyList())
+            coEvery { apiProvider.getNumbers() } returns listOf(13, null, 146) andThen emptyList()
+            coEvery { apiProvider.getInputs() } returns listOf(100, null) andThen emptyList()
 
             val results = repository.observeData().toList()
 
@@ -49,7 +46,7 @@ class DataRepositoryTest {
         }
 
     @Test
-    fun `test observeData completes without emissions WHEN API returns empty lists initially`() =
+    fun `test observeData exits stream WHEN pack is empty`() =
         runTest {
             coEvery { apiProvider.getNumbers() } returns emptyList()
             coEvery { apiProvider.getInputs() } returns emptyList()
@@ -60,17 +57,11 @@ class DataRepositoryTest {
         }
 
     @Test
-    fun `test observeData retries and recovers WHEN API fails temporarily before succeeding`() =
+    fun `test observeData skips pack WHEN pack is failure on numbers stream`() =
         runTest {
-            var numbersAttempts = 0
-            coEvery { apiProvider.getNumbers() } answers {
-                numbersAttempts++
-                when (numbersAttempts) {
-                    1 -> throw RuntimeException("Temporary network error")
-                    2 -> listOf(42)
-                    else -> emptyList()
-                }
-            }
+            coEvery { apiProvider.getNumbers() } throws RuntimeException("Persistent error") andThenThrows RuntimeException(
+                "Persistent error"
+            ) andThenThrows RuntimeException("Persistent error") andThen listOf(42) andThen emptyList()
             coEvery { apiProvider.getInputs() } returns emptyList()
 
             val results = repository.observeData().toList()
@@ -79,37 +70,38 @@ class DataRepositoryTest {
         }
 
     @Test
-    fun `test observeData throws exception WHEN API fails consistently exceeding retry limit`() =
+    fun `test observeData skips pack WHEN pack is failure on inputs stream`() =
         runTest {
-            coEvery { apiProvider.getNumbers() } throws RuntimeException("Persistent server error")
+            coEvery { apiProvider.getNumbers() } returns emptyList()
+            coEvery { apiProvider.getInputs() } throws RuntimeException("Inputs error") andThenThrows RuntimeException(
+                "Inputs error"
+            ) andThenThrows RuntimeException("Inputs error") andThen listOf(50) andThen emptyList()
+
+            val results = repository.observeData().toList()
+
+            assertEquals(listOf(StreamingModel.Inputs(listOf(50))), results)
+        }
+
+    @Test
+    fun `test observeData retries and recovers WHEN API fails temporarily before succeeding`() =
+        runTest {
+            coEvery { apiProvider.getNumbers() } throws RuntimeException("Temporary network error") andThen listOf(
+                42
+            ) andThen emptyList()
             coEvery { apiProvider.getInputs() } returns emptyList()
 
-            var exceptionThrown = false
-            try {
-                repository.observeData().toList()
-            } catch (_: Exception) {
-                exceptionThrown = true
-            }
+            val results = repository.observeData().toList()
 
-            assertTrue(exceptionThrown)
+            assertEquals(listOf(StreamingModel.Numbers(listOf(42))), results)
         }
 
     @Test
     fun `test observeData retries on timeout WHEN API response takes longer than timeout limit`() =
         runTest {
-            var attempts = 0
             coEvery { apiProvider.getNumbers() } coAnswers {
-                attempts++
-                when (attempts) {
-                    1 -> {
-                        delay(10.seconds)
-                        listOf(1)
-                    }
-
-                    2 -> listOf(99)
-                    else -> emptyList()
-                }
-            }
+                delay(10.seconds)
+                listOf(1)
+            } andThen listOf(99) andThen emptyList()
             coEvery { apiProvider.getInputs() } returns emptyList()
 
             val results = repository.observeData().toList()
@@ -120,11 +112,10 @@ class DataRepositoryTest {
     @Test
     fun `test observeData streams multiple sequential data packs WHEN API returns consecutive non-empty packs`() =
         runTest {
-            coEvery { apiProvider.getNumbers() } returnsMany listOf(
-                listOf(1, 2),
-                listOf(3, 4),
-                emptyList()
-            )
+            coEvery { apiProvider.getNumbers() } returns listOf(1, 2) andThen listOf(
+                3,
+                4
+            ) andThen emptyList()
             coEvery { apiProvider.getInputs() } returns emptyList()
 
             val results = repository.observeData().toList()

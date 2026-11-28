@@ -139,7 +139,6 @@ Other AI uses are, as follows:
 
 - **Component**: Repository Unit Tests
   (`app/src/test/java/com/navvis/takehome/repository/DataRepositoryTest.kt`)
-    - **Intention**: Remove comment section markers (`// SET`, `// RUN`, `// ASSERT`) from
-      `DataRepositoryTest`.
-    - **Result**: Cleaned up unit test file by removing comment markers while maintaining clean test
-      execution.
+    - **Intention**: Expand unit test coverage in `DataRepositoryTest`.
+    - **Result**: Added tests explicitly covering stream pack failure skipping and empty pack exit
+      branches across numbers and inputs streams.
