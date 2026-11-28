@@ -20,6 +20,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private val API_RETRY_DELAY = 5.seconds
 private val API_AWAIT_TIMEOUT = 5.seconds
+private val STREAM_ITERATION_DELAY = 1.seconds
 private val API_RETRY_COUT = 3
 
 class DataRepository @Inject constructor(
@@ -38,32 +39,31 @@ class DataRepository @Inject constructor(
             { StreamingModel.Inputs(it) }
         )
 
-        awaitClose {
-            Timber.d("<<<\n<<< Stream completed")
-        }
+        Timber.d("<<<\n<<< Stream completed")
     }
 
     private fun <T : StreamingModel> ProducerScope<T>.receiveStream(
         getStreamPack: suspend () -> Result<List<Int?>>,
         streamModelMapper: (List<Int?>) -> T
     ) {
-        var streamAvailable = true
-
         launch {
-            while (streamAvailable) {
+            while (true) {
                 val pack = getStreamPack()
 
                 if (pack.isFailure) {
-                    Timber.e(":: stream pack error (${pack.exceptionOrNull()?.message})")
-                    throw Exception(pack.exceptionOrNull())
+                    Timber.e(":: stream pack error (${pack.exceptionOrNull()?.message}), skipping")
                 } else if (pack.getOrNull()?.isEmpty() == true) {
-                    streamAvailable = false
+                    Timber.e(":: stream pack empty, exiting")
+                    break
                 }
+
                 pack.getOrNull()?.let {
                     val streamModel = streamModelMapper(it)
+                    Timber.d(":: stream model ($streamModel), sending")
                     send(streamModel)
-                    Timber.d(":: stream model sent ($streamModel)")
                 }
+
+                delay(STREAM_ITERATION_DELAY)
             }
         }
     }
