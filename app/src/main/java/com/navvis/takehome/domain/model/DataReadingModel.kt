@@ -6,6 +6,7 @@ data class DataReadingModel(
 ) {
 
     data class ItemAndValue(
+        val id: Int,
         val item: SectionItem,
         val value: Int?,
         val show: Boolean

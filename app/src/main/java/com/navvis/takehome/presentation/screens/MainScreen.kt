@@ -43,26 +43,32 @@ import com.navvis.takehome.domain.model.DataReadingModel
 import com.navvis.takehome.presentation.model.UiStateModel
 import com.navvis.takehome.presentation.model.UserAction
 import com.navvis.takehome.presentation.viewmodel.MainScreenViewModel
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.get
 
 //region Compose previews
 @Preview
 @Composable
 fun ListWithSections() {
     ScreenContent(
-        model = UiStateModel.Ready(
+        model = UiStateModel(
             listOf(
                 DataReadingModel.Section.SECTION_1 to listOf(
                     DataReadingModel.ItemAndValue(
+                        id = 0,
                         item = DataReadingModel.SectionItem.ITEM_4,
                         value = 1,
                         show = false
                     ),
                     DataReadingModel.ItemAndValue(
+                        id = 1,
                         item = DataReadingModel.SectionItem.ITEM_4,
                         value = 3,
                         show = true
                     ),
                     DataReadingModel.ItemAndValue(
+                        id = 2,
                         item = DataReadingModel.SectionItem.ITEM_4,
                         value = null,
                         show = true
@@ -70,11 +76,13 @@ fun ListWithSections() {
                 ),
                 DataReadingModel.Section.SECTION_2 to listOf(
                     DataReadingModel.ItemAndValue(
+                        id = 3,
                         item = DataReadingModel.SectionItem.ITEM_1,
                         value = 59,
                         show = true
                     ),
                     DataReadingModel.ItemAndValue(
+                        id = 4,
                         item = DataReadingModel.SectionItem.ITEM_2,
                         value = 45,
                         show = true
@@ -90,25 +98,7 @@ fun ListWithSections() {
 @Composable
 fun EmptyState() {
     ScreenContent(
-        model = UiStateModel.Empty,
-        onUserAction = {}
-    )
-}
-
-@Preview
-@Composable
-fun LoadingState() {
-    ScreenContent(
-        model = UiStateModel.Loading,
-        onUserAction = {}
-    )
-}
-
-@Preview
-@Composable
-fun ErrorState() {
-    ScreenContent(
-        model = UiStateModel.Error("Error details here"),
+        model = UiStateModel(emptyList()),
         onUserAction = {}
     )
 }
@@ -131,128 +121,105 @@ fun ScreenContent(
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.padding(16.dp)) {
-        when (model) {
-            is UiStateModel.Ready -> StateReady(model, onUserAction)
-            is UiStateModel.Loading -> StateLoading()
-            is UiStateModel.Error -> StateWithImage(
-                message = stringResource(
-                    R.string.list_state_error_text,
-                    model.errorMessage.orEmpty()
-                ),
-                icon = Icons.Default.Warning
-            )
-
-            is UiStateModel.Empty -> StateWithImage(
-                message = stringResource(R.string.list_state_empty_text),
-                icon = Icons.Default.Info
-            )
-        }
-    }
-}
-
-@Composable
-fun StateReady(
-    model: UiStateModel.Ready, onUserAction: (UserAction) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        model.items.forEach { (section, items) ->
-            stickyHeader {
-                Text(
-                    text = stringResource(
-                        R.string.list_section_name,
-                        section.number
-                    ),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-            items(
-                count = items.size,
-                key = { num -> section.number + items[num].hashCode() }
-            ) { num ->
-                val item = items[num].item
-                val value = items[num].value
-                val showValue = items[num].show
-
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            model.items.forEach { (section, items) ->
+                stickyHeader {
                     Text(
-                        text = stringResource(R.string.list_section_item_name, item.number),
-                        style = MaterialTheme.typography.titleMedium
+                        text = stringResource(
+                            R.string.list_section_name,
+                            section.number
+                        ),
+                        style = MaterialTheme.typography.titleLarge
                     )
+                }
+                items(
+                    count = items.size,
+                    key = { num -> items[num].id }
+                ) { num ->
+                    val item = items[num].item
+                    val value = items[num].value
+                    val showValue = items[num].show
 
-                    if (showValue) {
-                        val valueText = value?.let {
-                            stringResource(R.string.list_section_item_value, it)
-                        } ?: stringResource(R.string.list_section_item_value_err)
-
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Text(
-                            text = valueText,
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.fillMaxWidth()
+                            text = stringResource(R.string.list_section_item_name, item.number),
+                            style = MaterialTheme.typography.titleMedium
                         )
-                    }
 
-                    Spacer(Modifier.size(4.dp))
+                        if (showValue) {
+                            val valueText = value?.let {
+                                stringResource(R.string.list_section_item_value, it)
+                            } ?: stringResource(R.string.list_section_item_value_err)
+
+                            Text(
+                                text = valueText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        Spacer(Modifier.size(4.dp))
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-fun StateLoading(modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.SpaceAround,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .padding(top = 100.dp)
-    ) {
-        CircularProgressIndicator(
-            modifier = modifier.size(100.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            strokeWidth = 16.dp
-        )
-
-        Spacer(modifier = Modifier.size(16.dp))
-
-        Text(
-            text = stringResource(R.string.list_state_loading_text),
-            style = MaterialTheme.typography.titleLarge
-        )
-    }
-}
-
-@Composable
-fun StateWithImage(message: String, icon: ImageVector, modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.SpaceAround,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .padding(top = 100.dp)
-    ) {
-
-        Icon(
-            imageVector = icon,
-            contentDescription = message,
-            modifier = modifier.size(100.dp)
-        )
-
-        Spacer(modifier = Modifier.size(16.dp))
-
-        Text(
-            text = message,
-            style = MaterialTheme.typography.titleLarge
-        )
-    }
-}
+//@Composable
+//fun StateLoading(modifier: Modifier = Modifier) {
+//    Column(
+//        verticalArrangement = Arrangement.SpaceAround,
+//        horizontalAlignment = Alignment.CenterHorizontally,
+//        modifier = modifier
+//            .fillMaxWidth()
+//            .wrapContentHeight()
+//            .padding(top = 100.dp)
+//    ) {
+//        CircularProgressIndicator(
+//            modifier = modifier.size(100.dp),
+//            color = MaterialTheme.colorScheme.primary,
+//            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+//            strokeWidth = 16.dp
+//        )
+//
+//        Spacer(modifier = Modifier.size(16.dp))
+//
+//        Text(
+//            text = stringResource(R.string.list_state_loading_text),
+//            style = MaterialTheme.typography.titleLarge
+//        )
+//    }
+//}
+//
+//@Composable
+//fun StateWithImage(message: String, icon: ImageVector, modifier: Modifier = Modifier) {
+//    Column(
+//        verticalArrangement = Arrangement.SpaceAround,
+//        horizontalAlignment = Alignment.CenterHorizontally,
+//        modifier = modifier
+//            .fillMaxWidth()
+//            .wrapContentHeight()
+//            .padding(top = 100.dp)
+//    ) {
+//
+//        Icon(
+//            imageVector = icon,
+//            contentDescription = message,
+//            modifier = modifier.size(100.dp)
+//        )
+//
+//        Spacer(modifier = Modifier.size(16.dp))
+//
+//        Text(
+//            text = message,
+//            style = MaterialTheme.typography.titleLarge
+//        )
+//    }
+//}
