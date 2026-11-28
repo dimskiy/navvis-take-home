@@ -129,3 +129,10 @@ Other AI uses are, as follows:
       Gradle build scripts.
     - **Result**: Integrated Hilt dependencies (`hilt-android`, `hilt-compiler`,
       `hilt-navigation-compose`) with KSP in the project build scripts.
+
+- **Component**: Timber Logging Setup (`gradle/libs.versions.toml`, `app/build.gradle.kts`,
+  `NavVisApplication.kt`, `AndroidManifest.xml`)
+    - **Intention**: Add Timber dependency and initialize `Timber.DebugTree()` in
+      `NavVisApplication`.
+    - **Result**: Integrated Timber logging dependency and registered `NavVisApplication` with
+      planted `DebugTree`.
