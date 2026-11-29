@@ -146,3 +146,10 @@ log:
       user-driven pull-to-refresh actions.
     - **Result**: Wrapped list content in `PullToRefreshBox` dispatching `UserAction.Refresh` to
       `MainScreenViewModel`.
+
+- **Component**: ViewModel Unit Tests
+  (`app/src/test/java/com/navvis/takehome/presentation/viewmodel/MainScreenViewModelTest.kt`)
+    - **Intention**: Create unit tests verifying data parsing, section/item sorting, error state
+      emissions, and refresh user actions according to specs.
+    - **Result**: Implemented unit tests verifying section/item sorting, null handling error
+      emissions, and `UserAction.Refresh` stream fetching.
