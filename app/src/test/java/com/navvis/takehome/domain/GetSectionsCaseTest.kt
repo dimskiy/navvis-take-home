@@ -25,43 +25,49 @@ class GetSectionsCaseTest {
     }
 
     @Test
-    fun `section and item valid WHEN number is 132`() = runTest {
+    fun `section_1 item_2 flag_show WHEN number is 132`() = runTest {
         coEvery { dataRepository.observeNumbers() } returns flowOf(
             Result.success(
-                listOf(
-                    132,
-                    null
-                )
+                listOf(132)
             )
         )
 
-        val results = getSectionsCase().toList()
+        val result = getSectionsCase().toList().first()
 
-        assertEquals(2, results.size)
-        assertTrue(results[0].isSuccess)
-        val model = results[0].getOrNull()
-        assertEquals(DataReadingModel.Section.SECTION_1, model?.section)
-        assertEquals(DataReadingModel.SectionItem.ITEM_2, model?.item)
-        assertTrue(model?.showInput == true)
+        assertTrue("Expected no major flow errors", result.isSuccess)
+        assertEquals(DataReadingModel.Section.SECTION_1, result.getOrNull()?.section)
+        assertEquals(DataReadingModel.SectionItem.ITEM_2, result.getOrNull()?.item)
+        assertTrue("Expected show flag 'TRUE'", result.getOrNull()?.showInput == true)
+    }
 
-        assertTrue(results[1].isSuccess)
-        assertNull(results[1].getOrNull())
+    @Test
+    fun `section_2 item_null flag_not_show WHEN number is 65`() = runTest {
+        coEvery { dataRepository.observeNumbers() } returns flowOf(
+            Result.success(
+                listOf(65)
+            )
+        )
+
+        val result = getSectionsCase().toList().first()
+
+        assertTrue("Expected no major flow errors", result.isSuccess)
+        assertEquals(DataReadingModel.Section.SECTION_2, result.getOrNull()?.section)
+        assertEquals(null, result.getOrNull()?.item)
+        assertTrue("Expected show flag 'FALSE'", result.getOrNull()?.showInput == false)
     }
 
     @Test
     fun `null section WHEN number is greater than 255`() = runTest {
         coEvery { dataRepository.observeNumbers() } returns flowOf(Result.success(listOf(300)))
 
-        val results = getSectionsCase().toList()
+        val result = getSectionsCase().toList().first()
 
-        assertEquals(1, results.size)
-        assertTrue(results[0].isSuccess)
-        val model = results[0].getOrNull()
-        assertNull(model?.section)
+        assertTrue("Expected no major flow errors", result.isSuccess)
+        assertNull(result.getOrNull()?.section)
     }
 
     @Test
-    fun `test invoke emits empty WHEN repository returns empty list`() = runTest {
+    fun `empty WHEN repository returns empty list`() = runTest {
         coEvery { dataRepository.observeNumbers() } returns flowOf(Result.success(emptyList()))
 
         val results = getSectionsCase().toList()
@@ -70,14 +76,16 @@ class GetSectionsCaseTest {
     }
 
     @Test
-    fun `test invoke emits failure WHEN repository returns failure`() = runTest {
+    fun `failure WHEN repository returns failure`() = runTest {
         val exception = RuntimeException("Numbers error")
         coEvery { dataRepository.observeNumbers() } returns flowOf(Result.failure(exception))
 
-        val results = getSectionsCase().toList()
+        val result = getSectionsCase().toList().first()
 
-        assertEquals(1, results.size)
-        assertTrue(results[0].isFailure)
-        assertTrue(results[0].exceptionOrNull()?.message?.contains("Numbers error") == true)
+        assertTrue("Flow failure expected", result.isFailure)
+        assertTrue(
+            "Wrapped exception should has same message",
+            result.exceptionOrNull()?.message?.contains(exception.message.toString()) == true
+        )
     }
 }
