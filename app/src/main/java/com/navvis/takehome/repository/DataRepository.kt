@@ -1,6 +1,5 @@
 package com.navvis.takehome.repository
 
-import com.navvis.takehome.domain.model.StreamingModel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -26,24 +25,24 @@ class DataRepository @Inject constructor(
     private val apiProvider: ApiProvider
 ) {
 
-    fun observeData(): Flow<StreamingModel> = channelFlow {
-        Timber.d(">>>\n>>> Starting stream of numbers and inputs...")
-        receiveStream(
-            { fetchApi { apiProvider.getNumbers() } },
-            { StreamingModel.Numbers(it) }
-        )
-
-        receiveStream(
-            { fetchApi { apiProvider.getInputs() } },
-            { StreamingModel.Inputs(it) }
-        )
-
-        Timber.d("<<<\n<<< Stream completed")
+    fun observeNumbers(): Flow<List<Int?>> = channelFlow {
+        Timber.d(">>>\n>>> Starting stream of numbers...")
+        receiveStream {
+            fetchApi { apiProvider.getNumbers() }
+        }
+        Timber.d("<<<\n<<< Stream of numbers completed")
     }
 
-    private fun <T : StreamingModel> ProducerScope<T>.receiveStream(
-        getStreamPack: suspend () -> Result<List<Int?>>,
-        streamModelMapper: (List<Int?>) -> T
+    fun observeInputs(): Flow<List<Int?>> = channelFlow {
+        Timber.d(">>>\n>>> Starting stream of inputs...")
+        receiveStream {
+            fetchApi { apiProvider.getInputs() }
+        }
+        Timber.d("<<<\n<<< Stream of inputs completed")
+    }
+
+    private fun ProducerScope<List<Int?>>.receiveStream(
+        getStreamPack: suspend () -> Result<List<Int?>>
     ) {
         launch {
             while (true) {
@@ -57,10 +56,9 @@ class DataRepository @Inject constructor(
                 }
 
                 pack.getOrNull()?.let {
-                    val streamModel = streamModelMapper(it)
-                    Timber.d(":: stream model ($streamModel), sending")
-                    send(streamModel)
-                }
+                    Timber.d(":: stream model ($it), sending")
+                    send(it)
+                } ?: Timber.e(":: empty stream model received, skipping")
 
                 delay(STREAM_ITERATION_DELAY)
             }

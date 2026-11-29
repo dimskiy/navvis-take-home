@@ -1,6 +1,5 @@
 package com.navvis.takehome.repository
 
-import com.navvis.takehome.domain.model.StreamingModel
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.delay
@@ -24,105 +23,128 @@ class DataRepositoryTest {
     }
 
     @Test
-    fun `test observeData emits numbers and inputs WHEN API returns valid data`() = runTest {
-        coEvery { apiProvider.getNumbers() } returns listOf(4, 150) andThen emptyList()
-        coEvery { apiProvider.getInputs() } returns listOf(10, 25) andThen emptyList()
+    fun `test observeNumbers emits numbers WHEN API returns valid data`() = runTest {
+        coEvery { apiProvider.getNumbers() } returnsMany listOf(listOf(4, 150), emptyList())
 
-        val results = repository.observeData().toList()
+        val results = repository.observeNumbers().toList()
 
-        assertTrue(results.contains(StreamingModel.Numbers(listOf(4, 150))))
-        assertTrue(results.contains(StreamingModel.Inputs(listOf(10, 25))))
+        assertEquals(listOf(listOf(4, 150)), results)
     }
 
     @Test
-    fun `test observeData preserves null values in streams WHEN API returns null items`() =
-        runTest {
-            coEvery { apiProvider.getNumbers() } returns listOf(13, null, 146) andThen emptyList()
-            coEvery { apiProvider.getInputs() } returns listOf(100, null) andThen emptyList()
+    fun `test observeInputs emits inputs WHEN API returns valid data`() = runTest {
+        coEvery { apiProvider.getInputs() } returnsMany listOf(listOf(10, 25), emptyList())
 
-            val results = repository.observeData().toList()
+        val results = repository.observeInputs().toList()
 
-            assertTrue(results.contains(StreamingModel.Numbers(listOf(13, null, 146))))
-            assertTrue(results.contains(StreamingModel.Inputs(listOf(100, null))))
-        }
+        assertEquals(listOf(listOf(10, 25)), results)
+    }
 
     @Test
-    fun `test observeData exits stream WHEN pack is empty`() =
-        runTest {
-            coEvery { apiProvider.getNumbers() } returns emptyList()
-            coEvery { apiProvider.getInputs() } returns emptyList()
+    fun `test observeNumbers preserves null values WHEN API returns null items`() = runTest {
+        coEvery { apiProvider.getNumbers() } returnsMany listOf(listOf(13, null, 146), emptyList())
 
-            val results = repository.observeData().toList()
+        val results = repository.observeNumbers().toList()
 
-            assertTrue(results.isEmpty())
-        }
+        assertEquals(listOf(listOf(13, null, 146)), results)
+    }
 
     @Test
-    fun `test observeData skips pack WHEN pack is failure on numbers stream`() =
-        runTest {
-            coEvery { apiProvider.getNumbers() } throws RuntimeException("Persistent error") andThenThrows RuntimeException(
-                "Persistent error"
-            ) andThenThrows RuntimeException("Persistent error") andThen listOf(42) andThen emptyList()
-            coEvery { apiProvider.getInputs() } returns emptyList()
+    fun `test observeNumbers exits stream WHEN pack is empty`() = runTest {
+        coEvery { apiProvider.getNumbers() } returns emptyList()
 
-            val results = repository.observeData().toList()
+        val results = repository.observeNumbers().toList()
 
-            assertEquals(listOf(StreamingModel.Numbers(listOf(42))), results)
-        }
+        assertTrue(results.isEmpty())
+    }
 
     @Test
-    fun `test observeData skips pack WHEN pack is failure on inputs stream`() =
-        runTest {
-            coEvery { apiProvider.getNumbers() } returns emptyList()
-            coEvery { apiProvider.getInputs() } throws RuntimeException("Inputs error") andThenThrows RuntimeException(
-                "Inputs error"
-            ) andThenThrows RuntimeException("Inputs error") andThen listOf(50) andThen emptyList()
-
-            val results = repository.observeData().toList()
-
-            assertEquals(listOf(StreamingModel.Inputs(listOf(50))), results)
+    fun `test observeNumbers skips pack WHEN pack is failure`() = runTest {
+        var attempts = 0
+        coEvery { apiProvider.getNumbers() } coAnswers {
+            attempts++
+            when (attempts) {
+                1, 2, 3 -> throw RuntimeException("Persistent error")
+                4 -> listOf(42)
+                else -> emptyList()
+            }
         }
 
+        val results = repository.observeNumbers().toList()
+
+        assertEquals(listOf(listOf(42)), results)
+    }
+
     @Test
-    fun `test observeData retries and recovers WHEN API fails temporarily before succeeding`() =
-        runTest {
-            coEvery { apiProvider.getNumbers() } throws RuntimeException("Temporary network error") andThen listOf(
-                42
-            ) andThen emptyList()
-            coEvery { apiProvider.getInputs() } returns emptyList()
-
-            val results = repository.observeData().toList()
-
-            assertEquals(listOf(StreamingModel.Numbers(listOf(42))), results)
+    fun `test observeInputs skips pack WHEN pack is failure`() = runTest {
+        var attempts = 0
+        coEvery { apiProvider.getInputs() } coAnswers {
+            attempts++
+            when (attempts) {
+                1, 2, 3 -> throw RuntimeException("Inputs error")
+                4 -> listOf(50)
+                else -> emptyList()
+            }
         }
 
+        val results = repository.observeInputs().toList()
+
+        assertEquals(listOf(listOf(50)), results)
+    }
+
     @Test
-    fun `test observeData retries on timeout WHEN API response takes longer than timeout limit`() =
+    fun `test observeNumbers retries and recovers WHEN API fails temporarily before succeeding`() =
         runTest {
+            var attempts = 0
             coEvery { apiProvider.getNumbers() } coAnswers {
-                delay(10.seconds)
-                listOf(1)
-            } andThen listOf(99) andThen emptyList()
-            coEvery { apiProvider.getInputs() } returns emptyList()
+                attempts++
+                when (attempts) {
+                    1 -> throw RuntimeException("Temporary network error")
+                    2 -> listOf(42)
+                    else -> emptyList()
+                }
+            }
 
-            val results = repository.observeData().toList()
+            val results = repository.observeNumbers().toList()
 
-            assertEquals(listOf(StreamingModel.Numbers(listOf(99))), results)
+            assertEquals(listOf(listOf(42)), results)
         }
 
     @Test
-    fun `test observeData streams multiple sequential data packs WHEN API returns consecutive non-empty packs`() =
+    fun `test observeNumbers retries on timeout WHEN API response takes longer than timeout limit`() =
         runTest {
-            coEvery { apiProvider.getNumbers() } returns listOf(1, 2) andThen listOf(
-                3,
-                4
-            ) andThen emptyList()
-            coEvery { apiProvider.getInputs() } returns emptyList()
+            var attempts = 0
+            coEvery { apiProvider.getNumbers() } coAnswers {
+                attempts++
+                when (attempts) {
+                    1 -> {
+                        delay(10.seconds)
+                        listOf(1)
+                    }
 
-            val results = repository.observeData().toList()
+                    2 -> listOf(99)
+                    else -> emptyList()
+                }
+            }
+
+            val results = repository.observeNumbers().toList()
+
+            assertEquals(listOf(listOf(99)), results)
+        }
+
+    @Test
+    fun `test observeNumbers streams multiple sequential data packs WHEN API returns consecutive non-empty packs`() =
+        runTest {
+            coEvery { apiProvider.getNumbers() } returnsMany listOf(
+                listOf(1, 2),
+                listOf(3, 4),
+                emptyList()
+            )
+
+            val results = repository.observeNumbers().toList()
 
             assertEquals(2, results.size)
-            assertEquals(StreamingModel.Numbers(listOf(1, 2)), results[0])
-            assertEquals(StreamingModel.Numbers(listOf(3, 4)), results[1])
+            assertEquals(listOf(1, 2), results[0])
+            assertEquals(listOf(3, 4), results[1])
         }
 }
