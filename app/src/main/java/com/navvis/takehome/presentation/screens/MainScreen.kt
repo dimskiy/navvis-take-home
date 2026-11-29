@@ -4,14 +4,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -21,6 +28,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.navvis.takehome.R
 import com.navvis.takehome.domain.model.DataReadingModel
+import com.navvis.takehome.presentation.model.UiErrorsModel
 import com.navvis.takehome.presentation.model.UiStateModel
 import com.navvis.takehome.presentation.model.UserAction
 import com.navvis.takehome.presentation.viewmodel.MainScreenViewModel
@@ -68,6 +76,40 @@ fun ListWithSections() {
                 ),
             )
         ),
+        errorModel = null,
+        onUserAction = {}
+    )
+}
+
+@Preview
+@Composable
+fun ListWithSectionAndError() {
+    ScreenContent(
+        model = UiStateModel(
+            listOf(
+                DataReadingModel.Section.SECTION_1 to listOf(
+                    DataReadingModel.ItemAndValue(
+                        id = 0,
+                        item = DataReadingModel.SectionItem.ITEM_4,
+                        value = 1,
+                        show = false
+                    ),
+                    DataReadingModel.ItemAndValue(
+                        id = 1,
+                        item = DataReadingModel.SectionItem.ITEM_4,
+                        value = 3,
+                        show = true
+                    ),
+                    DataReadingModel.ItemAndValue(
+                        id = 2,
+                        item = DataReadingModel.SectionItem.ITEM_4,
+                        value = null,
+                        show = true
+                    )
+                )
+            )
+        ),
+        errorModel = UiErrorsModel("Some error message"),
         onUserAction = {}
     )
 }
@@ -77,6 +119,17 @@ fun ListWithSections() {
 fun EmptyState() {
     ScreenContent(
         model = UiStateModel(emptyList()),
+        errorModel = null,
+        onUserAction = {}
+    )
+}
+
+@Preview
+@Composable
+fun EmptyStateWithError() {
+    ScreenContent(
+        model = UiStateModel(emptyList()),
+        errorModel = UiErrorsModel("Some error message"),
         onUserAction = {}
     )
 }
@@ -85,9 +138,11 @@ fun EmptyState() {
 @Composable
 fun MainScreen(viewModel: MainScreenViewModel = hiltViewModel()) {
     val viewState by viewModel.uiState.collectAsStateWithLifecycle()
+    val errorState by viewModel.uiErrorState.collectAsStateWithLifecycle(null)
 
     ScreenContent(
         model = viewState,
+        errorModel = errorState,
         onUserAction = viewModel::onUserAction,
     )
 }
@@ -95,10 +150,22 @@ fun MainScreen(viewModel: MainScreenViewModel = hiltViewModel()) {
 @Composable
 fun ScreenContent(
     model: UiStateModel,
+    errorModel: UiErrorsModel?,
     onUserAction: (UserAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.padding(16.dp)) {
+    val snackHostState = remember { SnackbarHostState() }
+    LaunchedEffect(errorModel) {
+        errorModel?.errorMessage?.let { text ->
+            snackHostState.showSnackbar(text, null, true, SnackbarDuration.Short)
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .padding(16.dp)
+            .fillMaxSize()
+    ) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -147,5 +214,12 @@ fun ScreenContent(
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
     }
 }

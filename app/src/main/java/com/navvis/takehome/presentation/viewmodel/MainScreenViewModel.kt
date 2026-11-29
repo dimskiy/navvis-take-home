@@ -15,7 +15,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.zip
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -37,8 +36,8 @@ class MainScreenViewModel @Inject constructor(
     private val sectionsReadingsChannel = Channel<DataReadingModel?>(capacity = Channel.UNLIMITED)
     private val inputsChannel = Channel<Int?>(capacity = Channel.UNLIMITED)
 
-    private val uiErrorsState_ = MutableStateFlow<List<UiErrorsModel>>(emptyList())
-    val uiErrorsState: StateFlow<List<UiErrorsModel>> = uiErrorsState_
+    val uiErrorState: Flow<UiErrorsModel>
+        field = MutableSharedFlow<UiErrorsModel>()
 
     private val sections: Flow<MutableMap<Section, List<ItemAndValue>>> =
         sectionsReadingsChannel.receiveAsFlow().zip(
@@ -47,14 +46,10 @@ class MainScreenViewModel @Inject constructor(
             readingModel to input
         }.mapNotNull { (readingModel, input) ->
             if (readingModel?.section == null) {
-                uiErrorsState_.update {
-                    it.plus(UiErrorsModel("[NULL] section with [$input] input"))
-                }
+                uiErrorState.emit(UiErrorsModel("[NULL] section with [$input] input"))
                 null
             } else if (readingModel.item == null) {
-                uiErrorsState_.update {
-                    it.plus(UiErrorsModel("[NULL] section item in reading model [$readingModel]"))
-                }
+                uiErrorState.emit(UiErrorsModel("[NULL] section item in reading model [$readingModel]"))
                 null
             } else {
                 readingModel to input
@@ -93,6 +88,10 @@ class MainScreenViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = UiStateModel(emptyList())
     )
+
+    init {
+        fetchStreamData()
+    }
 
     private fun fetchStreamData() {
         fetchJob = viewModelScope.launch {

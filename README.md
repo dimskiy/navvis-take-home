@@ -63,15 +63,17 @@ description that are unclear.
       happens often with UseCases when the domain logic is non-existing). In such a cases I will,
       for example, connect ViewModel with Repository interface directly. It may require introducing
       UseCase later, but we are not over-engineering too much here.
-    - I will use MVI pattern for presentation layer, because it is sort of standard for Compose
-      nowadays and helps with data flows debugging and overall integration with declarative and
-      action driven style.
+   - I will use MVVM pattern with single actions receiver for presentation layer, because it helps
+     with data flows debugging and overall integration with declarative and action driven style. I
+     cannot call this approach pure MVI cose i'm using a few state flows for UI setup. IMO having
+     only one flow with complex UI state model overcomplicates view model and makes it harder to
+     read.
     - The data is to be sorted before showing to the user: sections are sorted by value, and rows by
       item and result.
-   - Error messages are to be shown in the separate error log section of the UI. I hae chosen log
-     view instead of normal snackbar messages because it is unclear how many of them may arrive.
-     Snackbar messages would overlap each other, and they also limited in readable amount of
-     characters.
+   - Error messages are to be shown as standard snackbar message. It seems like major API errors
+     (such as missing numbers or wrong numbers range for sections and items) are not part of
+     expected behavior in production. So these errors flow should not be overwhelming. If it will -
+     the separate errors list tab is to be considered.
 
 ## Features & Stack
 
