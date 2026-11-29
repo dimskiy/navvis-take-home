@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import javax.inject.Inject
@@ -16,18 +17,24 @@ class GetSectionsCase @Inject constructor(
     private val repository: DataRepository
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(): Flow<DataReadingModel?> = repository.observeNumbers()
-        .flatMapConcat(List<Int?>::asFlow)
-        .map { number ->
-            number?.let {
-                val section = getSection(it)
-                val itemWithShow = getItemWithShowFlag(it)
+    operator fun invoke(): Flow<Result<DataReadingModel?>> = repository.observeNumbers()
+        .flatMapConcat { result ->
+            if (result.isSuccess) {
+                result.getOrNull()?.asFlow()?.map { number ->
+                    val model = number?.let {
+                        val section = getSection(it)
+                        val itemWithShow = getItemWithShowFlag(it)
 
-                DataReadingModel(
-                    section = section,
-                    item = itemWithShow?.first,
-                    showInput = itemWithShow?.second ?: false
-                )
+                        DataReadingModel(
+                            section = section,
+                            item = itemWithShow?.first,
+                            showInput = itemWithShow?.second ?: false
+                        )
+                    }
+                    Result.success(model)
+                } ?: flowOf(Result.success(null))
+            } else {
+                flowOf(Result.failure(Exception(result.exceptionOrNull())))
             }
         }
 

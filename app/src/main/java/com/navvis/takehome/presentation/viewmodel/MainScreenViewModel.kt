@@ -106,22 +106,44 @@ class MainScreenViewModel @Inject constructor(
             initialValue = UiContentModel(emptyList())
         )
 
+    private suspend fun fetchNumbers() {
+        getSections().collect { dataReadingResult ->
+            if (dataReadingResult.isSuccess) {
+                sectionsReadingsChannel.send(dataReadingResult.getOrNull())
+            } else {
+                uiErrorState.emit(
+                    UiErrorsModel(
+                        dataReadingResult.exceptionOrNull()?.message.orEmpty()
+                    )
+                )
+            }
+        }
+    }
+
+    private suspend fun fetchInputs() {
+        getInputs().collect { inputResult ->
+            if (inputResult.isSuccess) {
+                inputsChannel.send(inputResult.getOrNull())
+            } else {
+                uiErrorState.emit(
+                    UiErrorsModel(
+                        inputResult.exceptionOrNull()?.message.orEmpty()
+                    )
+                )
+            }
+        }
+    }
+
     private fun fetchStreamData() {
         fetchJob = viewModelScope.launch {
             try {
                 uiErrorState.emit(null)
                 isRefreshing.emit(true)
+
                 supervisorScope {
                     withContext(ioDispatcher) {
-                        launch {
-                            getSections().collect { dataReading ->
-                                sectionsReadingsChannel.send(dataReading)
-                            }
-                        }
-
-                        launch {
-                            getInputs().collect(inputsChannel::send)
-                        }
+                        launch { fetchNumbers() }
+                        launch { fetchInputs() }
                     }
                 }
             } finally {

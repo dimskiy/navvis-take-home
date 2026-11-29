@@ -25,7 +25,7 @@ class DataRepository @Inject constructor(
     private val apiProvider: ApiProvider
 ) {
 
-    fun observeNumbers(): Flow<List<Int?>> = channelFlow {
+    fun observeNumbers(): Flow<Result<List<Int?>>> = channelFlow {
         Timber.d(">>>\n>>> Starting stream of numbers...")
         receiveStream {
             fetchApi { apiProvider.getNumbers() }
@@ -33,7 +33,7 @@ class DataRepository @Inject constructor(
         Timber.d("<<<\n<<< Stream of numbers completed")
     }
 
-    fun observeInputs(): Flow<List<Int?>> = channelFlow {
+    fun observeInputs(): Flow<Result<List<Int?>>> = channelFlow {
         Timber.d(">>>\n>>> Starting stream of inputs...")
         receiveStream {
             fetchApi { apiProvider.getInputs() }
@@ -41,7 +41,7 @@ class DataRepository @Inject constructor(
         Timber.d("<<<\n<<< Stream of inputs completed")
     }
 
-    private fun ProducerScope<List<Int?>>.receiveStream(
+    private fun ProducerScope<Result<List<Int?>>>.receiveStream(
         getStreamPack: suspend () -> Result<List<Int?>>
     ) {
         launch {
@@ -50,6 +50,7 @@ class DataRepository @Inject constructor(
 
                 if (pack.isFailure) {
                     Timber.w(":: stream pack error (${pack.exceptionOrNull()?.message}), skipping")
+                    send(Result.failure(Exception(pack.exceptionOrNull())))
                     break
                 } else if (pack.getOrNull()?.isEmpty() == true) {
                     Timber.w(":: stream pack empty, exiting")
@@ -58,7 +59,7 @@ class DataRepository @Inject constructor(
 
                 pack.getOrNull()?.let {
                     Timber.d(":: stream model ($it), sending")
-                    send(it)
+                    send(Result.success(it))
                 } ?: Timber.w(":: empty stream model received, skipping")
 
                 delay(STREAM_ITERATION_DELAY)
