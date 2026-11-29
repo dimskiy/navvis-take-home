@@ -160,3 +160,9 @@ log:
       handling test passes.
     - **Result**: Refactored test stream mocks to emit `Result.success` and `Result.failure`, added
       error emission test cases, and confirmed all 12 unit tests pass.
+
+- **Component**: Domain Unit Tests (`GetInputsCaseTest.kt`, `GetSectionsCaseTest.kt`)
+    - **Intention**: Implement unit tests for `GetInputsCase` and `GetSectionsCase` achieving close
+      to 100% code coverage.
+    - **Result**: Created unit tests covering valid input/number processing, modulo mapping, bitwise
+      section/item extraction, boundary conditions (>255), null values, and failure results.
