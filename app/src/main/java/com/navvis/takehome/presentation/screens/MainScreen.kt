@@ -1,37 +1,18 @@
 package com.navvis.takehome.presentation.screens
 
-import android.R.attr.contentDescription
-import android.R.attr.tint
-import android.graphics.drawable.Icon
-import android.widget.Space
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,9 +24,6 @@ import com.navvis.takehome.domain.model.DataReadingModel
 import com.navvis.takehome.presentation.model.UiStateModel
 import com.navvis.takehome.presentation.model.UserAction
 import com.navvis.takehome.presentation.viewmodel.MainScreenViewModel
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.collections.get
 
 //region Compose previews
 @Preview
@@ -171,55 +149,3 @@ fun ScreenContent(
         }
     }
 }
-
-//@Composable
-//fun StateLoading(modifier: Modifier = Modifier) {
-//    Column(
-//        verticalArrangement = Arrangement.SpaceAround,
-//        horizontalAlignment = Alignment.CenterHorizontally,
-//        modifier = modifier
-//            .fillMaxWidth()
-//            .wrapContentHeight()
-//            .padding(top = 100.dp)
-//    ) {
-//        CircularProgressIndicator(
-//            modifier = modifier.size(100.dp),
-//            color = MaterialTheme.colorScheme.primary,
-//            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-//            strokeWidth = 16.dp
-//        )
-//
-//        Spacer(modifier = Modifier.size(16.dp))
-//
-//        Text(
-//            text = stringResource(R.string.list_state_loading_text),
-//            style = MaterialTheme.typography.titleLarge
-//        )
-//    }
-//}
-//
-//@Composable
-//fun StateWithImage(message: String, icon: ImageVector, modifier: Modifier = Modifier) {
-//    Column(
-//        verticalArrangement = Arrangement.SpaceAround,
-//        horizontalAlignment = Alignment.CenterHorizontally,
-//        modifier = modifier
-//            .fillMaxWidth()
-//            .wrapContentHeight()
-//            .padding(top = 100.dp)
-//    ) {
-//
-//        Icon(
-//            imageVector = icon,
-//            contentDescription = message,
-//            modifier = modifier.size(100.dp)
-//        )
-//
-//        Spacer(modifier = Modifier.size(16.dp))
-//
-//        Text(
-//            text = message,
-//            style = MaterialTheme.typography.titleLarge
-//        )
-//    }
-//}

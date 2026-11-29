@@ -2,7 +2,8 @@ package com.navvis.takehome.domain.model
 
 data class DataReadingModel(
     val section: Section?,
-    val item: ItemAndValue
+    val item: SectionItem?,
+    val showInput: Boolean
 ) {
 
     data class ItemAndValue(
