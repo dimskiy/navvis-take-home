@@ -77,11 +77,11 @@ description that are unclear.
 
 ## Features & Stack
 
-- **UI Framework**: Jetpack Compose (BOM `2024.10.01`) with Material 3 Theme
+- **UI Framework**: Jetpack Compose with Material 3 Theme
 - **Minimum SDK**: 26 (Android 8.0)
 - **Build System**: Gradle KTS with Version Catalog (`libs.versions.toml`)
 - **Async & Reactive**: Kotlin Coroutines & Flow
-- **Networking**: Retrofit 2 + Gson Converter
+- **Networking**: Retrofit 3 + Gson Converter
 - **Testing**: JUnit 4
 
 ## Getting Started
@@ -89,14 +89,20 @@ description that are unclear.
 ### Prerequisites
 
 - Android Studio Ladybug or newer
-- JDK 17 / Android SDK 35
+- JDK 17 / Android SDK 37
 
 ### Building & Running
 
+Mock API version:
 ```bash
-./gradlew assembleDebug
+./gradlew assembleMockApiDebug
 ```
 
+Prod API version:
+
+```bash
+./gradlew assembleProdApiDebug
+```
 ---
 
 ## AI usage
