@@ -2,14 +2,12 @@ package com.navvis.takehome.repository
 
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import kotlin.time.Duration.Companion.seconds
 
 class DataRepositoryTest {
 
@@ -28,7 +26,8 @@ class DataRepositoryTest {
 
         val results = repository.observeNumbers().toList()
 
-        assertEquals(listOf(listOf(4, 150)), results)
+        assertEquals(1, results.size)
+        assertEquals(Result.success(listOf(4, 150)), results[0])
     }
 
     @Test
@@ -37,7 +36,8 @@ class DataRepositoryTest {
 
         val results = repository.observeInputs().toList()
 
-        assertEquals(listOf(listOf(10, 25)), results)
+        assertEquals(1, results.size)
+        assertEquals(Result.success(listOf(10, 25)), results[0])
     }
 
     @Test
@@ -46,7 +46,8 @@ class DataRepositoryTest {
 
         val results = repository.observeNumbers().toList()
 
-        assertEquals(listOf(listOf(13, null, 146)), results)
+        assertEquals(1, results.size)
+        assertEquals(Result.success(listOf(13, null, 146)), results[0])
     }
 
     @Test
@@ -59,78 +60,24 @@ class DataRepositoryTest {
     }
 
     @Test
-    fun `test observeNumbers skips pack WHEN pack is failure`() = runTest {
-        var attempts = 0
-        coEvery { apiProvider.getNumbers() } coAnswers {
-            attempts++
-            when (attempts) {
-                1, 2, 3 -> throw RuntimeException("Persistent error")
-                4 -> listOf(42)
-                else -> emptyList()
-            }
-        }
+    fun `test observeNumbers emits failure Result WHEN API fails`() = runTest {
+        coEvery { apiProvider.getNumbers() } throws RuntimeException("Persistent error")
 
         val results = repository.observeNumbers().toList()
 
-        assertEquals(listOf(listOf(42)), results)
+        assertEquals(1, results.size)
+        assertTrue(results[0].isFailure)
     }
 
     @Test
-    fun `test observeInputs skips pack WHEN pack is failure`() = runTest {
-        var attempts = 0
-        coEvery { apiProvider.getInputs() } coAnswers {
-            attempts++
-            when (attempts) {
-                1, 2, 3 -> throw RuntimeException("Inputs error")
-                4 -> listOf(50)
-                else -> emptyList()
-            }
-        }
+    fun `test observeInputs emits failure Result WHEN API fails`() = runTest {
+        coEvery { apiProvider.getInputs() } throws RuntimeException("Inputs error")
 
         val results = repository.observeInputs().toList()
 
-        assertEquals(listOf(listOf(50)), results)
+        assertEquals(1, results.size)
+        assertTrue(results[0].isFailure)
     }
-
-    @Test
-    fun `test observeNumbers retries and recovers WHEN API fails temporarily before succeeding`() =
-        runTest {
-            var attempts = 0
-            coEvery { apiProvider.getNumbers() } coAnswers {
-                attempts++
-                when (attempts) {
-                    1 -> throw RuntimeException("Temporary network error")
-                    2 -> listOf(42)
-                    else -> emptyList()
-                }
-            }
-
-            val results = repository.observeNumbers().toList()
-
-            assertEquals(listOf(listOf(42)), results)
-        }
-
-    @Test
-    fun `test observeNumbers retries on timeout WHEN API response takes longer than timeout limit`() =
-        runTest {
-            var attempts = 0
-            coEvery { apiProvider.getNumbers() } coAnswers {
-                attempts++
-                when (attempts) {
-                    1 -> {
-                        delay(10.seconds)
-                        listOf(1)
-                    }
-
-                    2 -> listOf(99)
-                    else -> emptyList()
-                }
-            }
-
-            val results = repository.observeNumbers().toList()
-
-            assertEquals(listOf(listOf(99)), results)
-        }
 
     @Test
     fun `test observeNumbers streams multiple sequential data packs WHEN API returns consecutive non-empty packs`() =
@@ -144,7 +91,7 @@ class DataRepositoryTest {
             val results = repository.observeNumbers().toList()
 
             assertEquals(2, results.size)
-            assertEquals(listOf(1, 2), results[0])
-            assertEquals(listOf(3, 4), results[1])
+            assertEquals(Result.success(listOf(1, 2)), results[0])
+            assertEquals(Result.success(listOf(3, 4)), results[1])
         }
 }

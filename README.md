@@ -153,3 +153,10 @@ log:
       emissions, and refresh user actions according to specs.
     - **Result**: Implemented unit tests verifying section/item sorting, null handling error
       emissions, and `UserAction.Refresh` stream fetching.
+
+- **Component**: Unit Test Suite (`MainScreenViewModelTest.kt`, `DataRepositoryTest.kt`)
+    - **Intention**: Update unit tests to align with domain and repository signature changes
+      returning `Result` types (`Result<DataReadingModel?>`, `Result<Int?>`) and ensure error state
+      handling test passes.
+    - **Result**: Refactored test stream mocks to emit `Result.success` and `Result.failure`, added
+      error emission test cases, and confirmed all 12 unit tests pass.

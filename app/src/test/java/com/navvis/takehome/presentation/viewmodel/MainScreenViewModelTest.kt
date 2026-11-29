@@ -67,8 +67,8 @@ class MainScreenViewModelTest {
                 item = SectionItem.ITEM_1,
                 showInput = true
             )
-            coEvery { getSections() } returns flowOf(reading)
-            coEvery { getInputs() } returns flowOf(25)
+            coEvery { getSections() } returns flowOf(Result.success(reading))
+            coEvery { getInputs() } returns flowOf(Result.success(25))
 
             viewModel.onUserAction(UserAction.Refresh)
 
@@ -87,8 +87,8 @@ class MainScreenViewModelTest {
     fun `test uiContent sorts sections and items in order WHEN multiple items emitted`() = runTest {
         val reading1 = DataReadingModel(Section.SECTION_2, SectionItem.ITEM_2, showInput = true)
         val reading2 = DataReadingModel(Section.SECTION_1, SectionItem.ITEM_1, showInput = true)
-        coEvery { getSections() } returns flowOf(reading1, reading2)
-        coEvery { getInputs() } returns flowOf(10, 20)
+        coEvery { getSections() } returns flowOf(Result.success(reading1), Result.success(reading2))
+        coEvery { getInputs() } returns flowOf(Result.success(10), Result.success(20))
 
         viewModel.onUserAction(UserAction.Refresh)
         val content = viewModel.uiContent.first { it.items.size == 2 }
@@ -101,8 +101,8 @@ class MainScreenViewModelTest {
     @Test
     fun `test uiErrorState emits error WHEN section is null`() = runTest(testDispatcher) {
         val invalidReading = DataReadingModel(section = null, item = null, showInput = false)
-        coEvery { getSections() } returns flowOf(invalidReading)
-        coEvery { getInputs() } returns flowOf(15)
+        coEvery { getSections() } returns flowOf(Result.success(invalidReading))
+        coEvery { getInputs() } returns flowOf(Result.success(15))
 
         var errors = mutableListOf<UiErrorsModel?>()
         val job = launch(testDispatcher) {
@@ -115,6 +115,23 @@ class MainScreenViewModelTest {
             "UiErrorState should contain section error",
             viewModel.uiErrorState.value != null
         )
+        job.cancel()
+    }
+
+    @Test
+    fun `test uiErrorState emits error WHEN section case returns failure`() =
+        runTest(testDispatcher) {
+            coEvery { getSections() } returns flowOf(Result.failure(Exception("HTTP 500 Server Error")))
+            coEvery { getInputs() } returns flowOf(Result.success(15))
+
+            var errors = mutableListOf<UiErrorsModel?>()
+            val job = launch(testDispatcher) {
+                viewModel.uiErrorState.collect(errors::add)
+            }
+            viewModel.onUserAction(UserAction.Refresh)
+            advanceUntilIdle()
+
+            assertEquals("HTTP 500 Server Error", viewModel.uiErrorState.value?.errorMessage)
         job.cancel()
     }
 
