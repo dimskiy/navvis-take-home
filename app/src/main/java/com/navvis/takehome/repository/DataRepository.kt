@@ -16,10 +16,10 @@ import kotlin.time.Duration.Companion.seconds
  * undesired breaking changes. Tests will be handled with mocking framework that support this scenario.
  */
 
-private val API_RETRY_DELAY = 5.seconds
+private val API_RETRY_DELAY = 3.seconds
 private val API_AWAIT_TIMEOUT = 5.seconds
 private val STREAM_ITERATION_DELAY = 1.seconds
-private val API_RETRY_COUT = 3
+private val API_RETRY_COUT = 2
 
 class DataRepository @Inject constructor(
     private val apiProvider: ApiProvider
@@ -49,17 +49,17 @@ class DataRepository @Inject constructor(
                 val pack = getStreamPack()
 
                 if (pack.isFailure) {
-                    Timber.e(":: stream pack error (${pack.exceptionOrNull()?.message}), skipping")
+                    Timber.w(":: stream pack error (${pack.exceptionOrNull()?.message}), skipping")
                     break
                 } else if (pack.getOrNull()?.isEmpty() == true) {
-                    Timber.e(":: stream pack empty, exiting")
+                    Timber.w(":: stream pack empty, exiting")
                     break
                 }
 
                 pack.getOrNull()?.let {
                     Timber.d(":: stream model ($it), sending")
                     send(it)
-                } ?: Timber.e(":: empty stream model received, skipping")
+                } ?: Timber.w(":: empty stream model received, skipping")
 
                 delay(STREAM_ITERATION_DELAY)
             }

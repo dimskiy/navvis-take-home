@@ -14,9 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -29,6 +29,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainScreenViewModelTest {
 
+    private lateinit var viewModel: MainScreenViewModel
+
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private lateinit var getSections: GetSectionsCase
@@ -38,24 +40,23 @@ class MainScreenViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+
         getSections = mockk()
         getInputs = mockk()
         idGenerator = GetNewIdCase()
-    }
 
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
-
-    private fun createViewModel(): MainScreenViewModel {
-        return MainScreenViewModel(
+        viewModel = MainScreenViewModel(
             getSections = getSections,
             getInputs = getInputs,
             idGenerator = idGenerator,
             ioDispatcher = testDispatcher,
             offloadDispatcher = testDispatcher
         )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -69,7 +70,8 @@ class MainScreenViewModelTest {
             coEvery { getSections() } returns flowOf(reading)
             coEvery { getInputs() } returns flowOf(25)
 
-            val viewModel = createViewModel()
+            viewModel.onUserAction(UserAction.Refresh)
+
             val content = viewModel.uiContent.first { it.items.isNotEmpty() }
 
             assertEquals(1, content.items.size)
@@ -78,7 +80,7 @@ class MainScreenViewModelTest {
             assertEquals(1, items.size)
             assertEquals(SectionItem.ITEM_1, items[0].item)
             assertEquals(25, items[0].value)
-            assertTrue(items[0].show)
+            assertTrue("First item should be set as 'show == True'", items[0].show)
         }
 
     @Test
@@ -88,7 +90,7 @@ class MainScreenViewModelTest {
         coEvery { getSections() } returns flowOf(reading1, reading2)
         coEvery { getInputs() } returns flowOf(10, 20)
 
-        val viewModel = createViewModel()
+        viewModel.onUserAction(UserAction.Refresh)
         val content = viewModel.uiContent.first { it.items.size == 2 }
 
         assertEquals(2, content.items.size)
@@ -97,18 +99,22 @@ class MainScreenViewModelTest {
     }
 
     @Test
-    fun `test uiErrorState emits error WHEN section is null`() = runTest {
+    fun `test uiErrorState emits error WHEN section is null`() = runTest(testDispatcher) {
         val invalidReading = DataReadingModel(section = null, item = null, showInput = false)
         coEvery { getSections() } returns flowOf(invalidReading)
         coEvery { getInputs() } returns flowOf(15)
 
-        val errorList = mutableListOf<UiErrorsModel>()
-        val viewModel = createViewModel()
+        var errors = mutableListOf<UiErrorsModel?>()
         val job = launch(testDispatcher) {
-            viewModel.uiErrorState.toList(errorList)
+            viewModel.uiErrorState.collect(errors::add)
         }
+        viewModel.onUserAction(UserAction.Refresh)
+        advanceUntilIdle()
 
-        assertTrue(errorList.isNotEmpty())
+        assertTrue(
+            "UiErrorState should contain section error",
+            viewModel.uiErrorState.value != null
+        )
         job.cancel()
     }
 
@@ -117,9 +123,11 @@ class MainScreenViewModelTest {
         coEvery { getSections() } returns flowOf()
         coEvery { getInputs() } returns flowOf()
 
-        val viewModel = createViewModel()
         viewModel.onUserAction(UserAction.Refresh)
 
-        assertTrue(viewModel.uiContent.value.items.isEmpty())
+        assertTrue(
+            "UiContent items should be cleared before new fetch",
+            viewModel.uiContent.value.items.isEmpty()
+        )
     }
 }

@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.zip
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -47,8 +45,8 @@ class MainScreenViewModel @Inject constructor(
     private val sectionsReadingsChannel = Channel<DataReadingModel?>(capacity = Channel.UNLIMITED)
     private val inputsChannel = Channel<Int?>(capacity = Channel.UNLIMITED)
 
-    val uiErrorState: Flow<UiErrorsModel>
-        field = MutableSharedFlow<UiErrorsModel>()
+    val uiErrorState: StateFlow<UiErrorsModel?>
+        field = MutableStateFlow<UiErrorsModel?>(null)
 
     private val sections: Flow<MutableMap<Section, List<ItemAndValue>>> =
         sectionsReadingsChannel.receiveAsFlow().zip(
@@ -58,9 +56,11 @@ class MainScreenViewModel @Inject constructor(
         }.mapNotNull { (readingModel, input) ->
             if (readingModel?.section == null) {
                 uiErrorState.emit(UiErrorsModel("[NULL] section with [$input] input"))
+                Timber.w("Detected [NULL] section with [$input] input")
                 null
             } else if (readingModel.item == null) {
                 uiErrorState.emit(UiErrorsModel("[NULL] section item in reading model [$readingModel]"))
+                Timber.w("Detected [NULL] section item in reading model [$readingModel]")
                 null
             } else {
                 readingModel to input
@@ -101,36 +101,31 @@ class MainScreenViewModel @Inject constructor(
     }
         .flowOn(offloadDispatcher)
         .stateIn(
-            viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000L),
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
             initialValue = UiContentModel(emptyList())
         )
-
-    init {
-        fetchStreamData()
-    }
 
     private fun fetchStreamData() {
         fetchJob = viewModelScope.launch {
             try {
-                isRefreshing.update { true }
+                uiErrorState.emit(null)
+                isRefreshing.emit(true)
                 supervisorScope {
                     withContext(ioDispatcher) {
                         launch {
                             getSections().collect { dataReading ->
                                 sectionsReadingsChannel.send(dataReading)
                             }
-                            Timber.d("NUMS -> exit")
                         }
 
                         launch {
                             getInputs().collect(inputsChannel::send)
-                            Timber.d("SECS -> exit")
                         }
                     }
                 }
             } finally {
-                isRefreshing.update { false }
+                isRefreshing.emit(false)
             }
         }
     }

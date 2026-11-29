@@ -8,6 +8,8 @@ When using AI for development on this project, document its usage concisely:
 - **Intention**: The goal or purpose of using AI for this request.
 - **Result**: Quick summary of the output produced or any adjustments made.
 
+Only ADD usage entries, do not change existing ones.
+
 **Mandatory Rule**: After every prompt that generates or modifies code, immediately append or update
 an entry in the **"AI usage"** section located at the very bottom of `README.md`.
 

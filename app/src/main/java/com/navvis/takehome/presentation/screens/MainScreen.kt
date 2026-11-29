@@ -152,6 +152,11 @@ fun MainScreen(viewModel: MainScreenViewModel = hiltViewModel()) {
         isRefreshing = refreshState,
         onUserAction = viewModel::onUserAction,
     )
+
+    // Having it in 'init' block of viewModel makes tests trickier and overall looks like a crutch
+    LaunchedEffect(Unit) {
+        viewModel.onUserAction(UserAction.Refresh)
+    }
 }
 
 @Composable
@@ -163,8 +168,6 @@ fun ScreenContent(
     modifier: Modifier = Modifier
 ) {
     val snackHostState = remember { SnackbarHostState() }
-//    var isRefreshingState by remember { mutableStateOf(isRefreshing) }
-//    isRefreshingState = isRefreshing
 
     LaunchedEffect(errorModel) {
         errorModel?.errorMessage?.let { text ->

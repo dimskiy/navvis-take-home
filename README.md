@@ -52,8 +52,8 @@ description that are unclear.
 
 4. Backend API errors are to handled in the following manner:
     - every API call should have "catch" blocks in case of HTTP errors.
-    - Timeout is also to be added to API calls (5 sec should be enough). If the api is
-      non-responsive, it will retry 3 times and show the error if all retries unsuccessful.
+   - Timeout is also to be added to API calls. If the api is non-responsive, it will retry as few
+     times and show the error if all retries unsuccessful.
     - every value in both endpoints is NULLable be default. We treat NULL here as part of API logic,
       not like general API error.
 

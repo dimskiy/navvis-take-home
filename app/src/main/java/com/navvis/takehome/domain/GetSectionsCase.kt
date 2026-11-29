@@ -33,7 +33,7 @@ class GetSectionsCase @Inject constructor(
 
     private fun getSection(number: Int): Section? {
         if (number > 255) {
-            Timber.e("Invalid number [$number] received")
+            Timber.w("Invalid number [$number] received")
             return null
         }
         val sectionIndex = number and 0b11
