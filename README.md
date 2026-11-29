@@ -139,8 +139,9 @@ Other AI uses are, as follows:
     - **Result**: Integrated Timber logging dependency and registered `NavVisApplication` with
       planted `DebugTree`.
 
-- **Component**: Repository Unit Tests
-  (`app/src/test/java/com/navvis/takehome/repository/DataRepositoryTest.kt`)
-    - **Intention**: Expand unit test coverage in `DataRepositoryTest`.
-    - **Result**: Added tests explicitly covering stream pack failure skipping and empty pack exit
-      branches across numbers and inputs streams.
+- **Component**: Pull-To-Refresh UI
+  (`app/src/main/java/com/navvis/takehome/presentation/screens/MainScreen.kt`)
+    - **Intention**: Integrate Material 3 `PullToRefreshBox` around the list content to support
+      user-driven pull-to-refresh actions.
+    - **Result**: Wrapped list content in `PullToRefreshBox` dispatching `UserAction.Refresh` to
+      `MainScreenViewModel`.

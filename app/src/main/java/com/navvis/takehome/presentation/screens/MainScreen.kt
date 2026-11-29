@@ -14,6 +14,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,8 +29,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.navvis.takehome.R
 import com.navvis.takehome.domain.model.DataReadingModel
+import com.navvis.takehome.presentation.model.UiContentModel
 import com.navvis.takehome.presentation.model.UiErrorsModel
-import com.navvis.takehome.presentation.model.UiStateModel
 import com.navvis.takehome.presentation.model.UserAction
 import com.navvis.takehome.presentation.viewmodel.MainScreenViewModel
 
@@ -38,7 +39,7 @@ import com.navvis.takehome.presentation.viewmodel.MainScreenViewModel
 @Composable
 fun ListWithSections() {
     ScreenContent(
-        model = UiStateModel(
+        model = UiContentModel(
             listOf(
                 DataReadingModel.Section.SECTION_1 to listOf(
                     DataReadingModel.ItemAndValue(
@@ -77,6 +78,7 @@ fun ListWithSections() {
             )
         ),
         errorModel = null,
+        isRefreshing = false,
         onUserAction = {}
     )
 }
@@ -85,7 +87,7 @@ fun ListWithSections() {
 @Composable
 fun ListWithSectionAndError() {
     ScreenContent(
-        model = UiStateModel(
+        model = UiContentModel(
             listOf(
                 DataReadingModel.Section.SECTION_1 to listOf(
                     DataReadingModel.ItemAndValue(
@@ -110,16 +112,18 @@ fun ListWithSectionAndError() {
             )
         ),
         errorModel = UiErrorsModel("Some error message"),
+        isRefreshing = false,
         onUserAction = {}
     )
 }
 
 @Preview
 @Composable
-fun EmptyState() {
+fun EmptyStateRefreshing() {
     ScreenContent(
-        model = UiStateModel(emptyList()),
+        model = UiContentModel(emptyList()),
         errorModel = null,
+        isRefreshing = true,
         onUserAction = {}
     )
 }
@@ -128,8 +132,9 @@ fun EmptyState() {
 @Composable
 fun EmptyStateWithError() {
     ScreenContent(
-        model = UiStateModel(emptyList()),
+        model = UiContentModel(emptyList()),
         errorModel = UiErrorsModel("Some error message"),
+        isRefreshing = false,
         onUserAction = {}
     )
 }
@@ -137,89 +142,104 @@ fun EmptyStateWithError() {
 
 @Composable
 fun MainScreen(viewModel: MainScreenViewModel = hiltViewModel()) {
-    val viewState by viewModel.uiState.collectAsStateWithLifecycle()
+    val viewState by viewModel.uiContent.collectAsStateWithLifecycle()
+    val refreshState by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val errorState by viewModel.uiErrorState.collectAsStateWithLifecycle(null)
 
     ScreenContent(
         model = viewState,
         errorModel = errorState,
+        isRefreshing = refreshState,
         onUserAction = viewModel::onUserAction,
     )
 }
 
 @Composable
 fun ScreenContent(
-    model: UiStateModel,
+    model: UiContentModel,
     errorModel: UiErrorsModel?,
+    isRefreshing: Boolean,
     onUserAction: (UserAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val snackHostState = remember { SnackbarHostState() }
+//    var isRefreshingState by remember { mutableStateOf(isRefreshing) }
+//    isRefreshingState = isRefreshing
+
     LaunchedEffect(errorModel) {
         errorModel?.errorMessage?.let { text ->
             snackHostState.showSnackbar(text, null, true, SnackbarDuration.Short)
         }
     }
 
-    Box(
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = { onUserAction(UserAction.Refresh) },
         modifier = modifier
-            .padding(16.dp)
+            .padding(top = 16.dp)
             .fillMaxSize()
     ) {
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Box(
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxSize()
         ) {
-            model.items.forEach { (section, items) ->
-                stickyHeader {
-                    Text(
-                        text = stringResource(
-                            R.string.list_section_name,
-                            section.number
-                        ),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-                items(
-                    count = items.size,
-                    key = { num -> items[num].id }
-                ) { num ->
-                    val item = items[num].item
-                    val value = items[num].value
-                    val showValue = items[num].show
-
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                model.items.forEach { (section, items) ->
+                    stickyHeader {
                         Text(
-                            text = stringResource(R.string.list_section_item_name, item.number),
-                            style = MaterialTheme.typography.titleMedium
+                            text = stringResource(
+                                R.string.list_section_name,
+                                section.number
+                            ),
+                            style = MaterialTheme.typography.titleLarge
                         )
+                    }
+                    items(
+                        count = items.size,
+                        key = { num -> items[num].id }
+                    ) { num ->
+                        val item = items[num].item
+                        val value = items[num].value
+                        val showValue = items[num].show
 
-                        if (showValue) {
-                            val valueText = value?.let {
-                                stringResource(R.string.list_section_item_value, it)
-                            } ?: stringResource(R.string.list_section_item_value_err)
-
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
-                                text = valueText,
-                                style = MaterialTheme.typography.bodyLarge,
-                                textAlign = TextAlign.End,
-                                modifier = Modifier.fillMaxWidth()
+                                text = stringResource(R.string.list_section_item_name, item.number),
+                                style = MaterialTheme.typography.titleMedium
                             )
-                        }
 
-                        Spacer(Modifier.size(4.dp))
+                            if (showValue) {
+                                val valueText = value?.let {
+                                    stringResource(R.string.list_section_item_value, it)
+                                } ?: stringResource(R.string.list_section_item_value_err)
+
+                                Text(
+                                    text = valueText,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
+                            Spacer(Modifier.size(4.dp))
+                        }
                     }
                 }
             }
-        }
 
-        SnackbarHost(
-            hostState = snackHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(16.dp)
-        )
+            SnackbarHost(
+                hostState = snackHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            )
+        }
     }
 }
