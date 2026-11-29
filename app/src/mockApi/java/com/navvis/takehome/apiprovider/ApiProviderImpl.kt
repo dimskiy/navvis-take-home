@@ -6,9 +6,7 @@ import javax.inject.Inject
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * This is mock API provider that simulates network delays and delivers 2 data streams with
@@ -20,12 +18,12 @@ class ApiProviderImpl @Inject constructor() : ApiProvider {
 
     private val numbers = listOf(
         listOf(4, 150, 12, 21, 136, 16),
-        listOf(13, null, 146, 254),
+        listOf(13, 136),
         listOf<Int>()
     )
     private val inputs = listOf(
         listOf(10, 25, 17, 39, 1, 76, 4123),
-        listOf(100, 250, null),
+        listOf(null),
         listOf<Int>()
     )
 

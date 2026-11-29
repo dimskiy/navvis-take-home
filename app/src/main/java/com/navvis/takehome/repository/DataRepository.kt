@@ -50,6 +50,7 @@ class DataRepository @Inject constructor(
 
                 if (pack.isFailure) {
                     Timber.e(":: stream pack error (${pack.exceptionOrNull()?.message}), skipping")
+                    break
                 } else if (pack.getOrNull()?.isEmpty() == true) {
                     Timber.e(":: stream pack empty, exiting")
                     break
