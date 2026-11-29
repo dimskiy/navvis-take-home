@@ -1,7 +1,9 @@
 package com.navvis.takehome.presentation.screens
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,11 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -146,12 +153,28 @@ fun MainScreen(viewModel: MainScreenViewModel = hiltViewModel()) {
     val refreshState by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val errorState by viewModel.uiErrorState.collectAsStateWithLifecycle(null)
 
-    ScreenContent(
-        model = viewState,
-        errorModel = errorState,
-        isRefreshing = refreshState,
-        onUserAction = viewModel::onUserAction,
-    )
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text("Lets stream some streams.") },
+            navigationIcon = {
+                IconButton(onClick = { backDispatcher?.onBackPressed() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Navigate back"
+                    )
+                }
+            }
+        )
+
+        ScreenContent(
+            model = viewState,
+            errorModel = errorState,
+            isRefreshing = refreshState,
+            onUserAction = viewModel::onUserAction,
+        )
+    }
 
     // Having it in 'init' block of viewModel makes tests trickier and overall looks like a crutch
     LaunchedEffect(Unit) {
@@ -179,7 +202,6 @@ fun ScreenContent(
         isRefreshing = isRefreshing,
         onRefresh = { onUserAction(UserAction.Refresh) },
         modifier = modifier
-            .padding(top = 16.dp)
             .fillMaxSize()
     ) {
         Box(
